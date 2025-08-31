@@ -1,0 +1,179 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <ctype.h>
+
+#define MAX 100
+
+typedef struct {
+    int id;
+    char name[50];
+    int quantity;
+    float price;
+} Item;
+
+Item inventory[MAX];
+int count = 0;
+int idCounter = 1;
+
+// Clear stdin buffer
+void clearInputBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+void addItem() {
+    if (count >= MAX) {
+        printf("❌ Inventory full!\n");
+        return;
+    }
+
+    printf("Enter item name: ");
+    scanf(" %[^\n]", inventory[count].name);
+
+    printf("Enter quantity: ");
+    while (scanf("%d", &inventory[count].quantity) != 1 || inventory[count].quantity < 0) {
+        printf("❌ Invalid quantity. Enter again: ");
+        clearInputBuffer();
+    }
+
+    printf("Enter price: ");
+    while (scanf("%f", &inventory[count].price) != 1 || inventory[count].price < 0) {
+        printf("❌ Invalid price. Enter again: ");
+        clearInputBuffer();
+    }
+
+    inventory[count].id = idCounter++;
+    printf("✅ Item added successfully! [ID: %d]\n", inventory[count].id);
+    count++;
+}
+
+void viewItems() {
+    if (count == 0) {
+        printf("⚠️ No items in inventory.\n");
+        return;
+    }
+    printf("\n📋 Inventory List:\n");
+    for (int i = 0; i < count; i++) {
+        printf("ID: %d | Name: %-15s | Quantity: %d | Price: ₹%.2f\n",
+               inventory[i].id, inventory[i].name, inventory[i].quantity, inventory[i].price);
+    }
+}
+
+void searchItem() {
+    char searchName[50];
+    int found = 0;
+    printf("Enter item name to search: ");
+    scanf(" %[^\n]", searchName);
+
+    for (int i = 0; i < count; i++) {
+        if (strstr(inventory[i].name, searchName)) {
+            printf("🔍 Found: ID: %d | Name: %s | Quantity: %d | Price: ₹%.2f\n",
+                   inventory[i].id, inventory[i].name, inventory[i].quantity, inventory[i].price);
+            found = 1;
+        }
+    }
+
+    if (!found)
+        printf("❌ Item not found.\n");
+}
+
+// Quick sort utility
+void quickSort(Item arr[], int low, int high, int sortByPrice) {
+    if (low < high) {
+        int i = low, j = high;
+        Item pivot = arr[(low + high) / 2];
+        Item temp;
+
+        while (i <= j) {
+            if (sortByPrice) {
+                while (arr[i].price < pivot.price) i++;
+                while (arr[j].price > pivot.price) j--;
+            } else {
+                while (strcmp(arr[i].name, pivot.name) < 0) i++;
+                while (strcmp(arr[j].name, pivot.name) > 0) j--;
+            }
+
+            if (i <= j) {
+                temp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = temp;
+                i++;
+                j--;
+            }
+        }
+
+        quickSort(arr, low, j, sortByPrice);
+        quickSort(arr, i, high, sortByPrice);
+    }
+}
+
+void sortItems() {
+    int choice;
+    printf("Sort by: 1. Name  2. Price\n");
+    scanf("%d", &choice);
+
+    if (choice != 1 && choice != 2) {
+        printf("❌ Invalid sort option.\n");
+        return;
+    }
+
+    quickSort(inventory, 0, count - 1, choice == 2);
+    printf("✅ Items sorted by %s.\n", (choice == 1 ? "Name" : "Price"));
+    viewItems();
+}
+
+void deleteItem() {
+    char input[50];
+    int found = 0;
+
+    printf("Enter item name or ID to delete: ");
+    scanf(" %[^\n]", input);
+
+    for (int i = 0; i < count; i++) {
+        if (strcasecmp(inventory[i].name, input) == 0 || atoi(input) == inventory[i].id) {
+            printf("🗑️ Deleting item: %s\n", inventory[i].name);
+            for (int j = i; j < count - 1; j++) {
+                inventory[j] = inventory[j + 1];
+            }
+            count--;
+            found = 1;
+            break;
+        }
+    }
+
+    if (!found)
+        printf("❌ Item not found.\n");
+}
+
+int main() {
+    int choice;
+
+    while (1) {
+        printf("\n📦 Supermarket Inventory Menu 📦\n");
+        printf("1. Add Item\n");
+        printf("2. View Items\n");
+        printf("3. Search Item\n");
+        printf("4. Sort Items\n");
+        printf("5. Delete Item\n");
+        printf("6. Exit\n");
+        printf("Choose option: ");
+        scanf("%d", &choice);
+        clearInputBuffer();  // To flush extra newline
+
+        switch (choice) {
+            case 1: addItem(); break;
+            case 2: viewItems(); break;
+            case 3: searchItem(); break;
+            case 4: sortItems(); break;
+            case 5: deleteItem(); break;
+            case 6:
+                printf("✅ Exiting. Thank you!\n");
+                exit(0);
+            default:
+                printf("❌ Invalid choice.\n");
+        }
+    }
+
+    return 0;
+}
